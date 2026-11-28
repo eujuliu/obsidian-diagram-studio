@@ -53,7 +53,7 @@ export function App({ controller, onSaveNow }: {
         </section>
         <section className="dgs-viewer-pane">
           <ViewerPane image={state.image} rendering={state.rendering} renderError={state.renderError}
-            fitKey={`${state.filePath ?? ''}:${state.epoch}`} />
+            fitKey={`${state.filePath ?? ''}:${state.epoch}`} data-ignore-swipe />
         </section>
       </div>
     </div>

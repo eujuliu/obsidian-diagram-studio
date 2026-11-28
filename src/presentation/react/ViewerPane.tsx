@@ -18,7 +18,7 @@ export function ViewerPane({ image, rendering, renderError, fitKey }: {
   );
 
   return (
-    <div className="dgs-viewer" ref={viewportRef}>
+    <div className="dgs-viewer" ref={viewportRef} data-ignore-swipe>
       {rendering && <div className="dgs-progress" />}
       {image ? (
         image.format === 'svg' ? (
