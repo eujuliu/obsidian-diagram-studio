@@ -12,7 +12,9 @@ COPY_FILES=(
   "./styles.css"
 )
 
-DEST="/mnt/wwn-0x5001b448b5de76a7-part3/NotesV2/.obsidian/plugins/diagram-studio/"
+DEST=${1:-"/mnt/wwn-0x5001b448b5de76a7-part3/NotesV2/.obsidian/plugins/diagram-studio/"}
+
+echo "Dest: $DEST"
 
 rsync -av "${COPY_FILES[@]}" "$DEST"
 

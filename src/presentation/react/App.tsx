@@ -47,9 +47,9 @@ export function App({ controller, onSaveNow }: {
       </div>
       <div className="dgs-body">
         <section className="dgs-editor-pane" data-diag={state.ui.diagMode}>
-          <DiagnosticsPanel controller={controller} diagnostics={state.diagnostics} mode={state.ui.diagMode} />
           <EditorPane controller={controller} kind={state.kind} text={state.text}
             epoch={state.epoch} diagnostics={state.diagnostics} />
+          <DiagnosticsPanel controller={controller} diagnostics={state.diagnostics} mode={state.ui.diagMode} />
         </section>
         <section className="dgs-viewer-pane">
           <ViewerPane image={state.image} rendering={state.rendering} renderError={state.renderError}

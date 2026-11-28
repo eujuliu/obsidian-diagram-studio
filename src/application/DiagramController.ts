@@ -85,8 +85,6 @@ export class DiagramController {
     for (const listener of this.listeners) listener();
   }
 
-  // ------------------------------------------------------------ file lifecycle
-
   loadFile(
     filePath: string | null,
     kind: DiagramKind,
@@ -135,8 +133,6 @@ export class DiagramController {
     this.scheduleRender();
   }
 
-  // ------------------------------------------------------------ editing & saving
-
   onEditorChange(text: string): void {
     if (text === this.state.text) return;
     this.emit({ text, dirty: text !== this.lastSaved });
@@ -153,8 +149,6 @@ export class DiagramController {
     this.emit({ saving: false, dirty: this.state.text !== savedText });
   }
 
-  // ------------------------------------------------------------ rendering
-
   scheduleRender(): void {
     this.cancelRenderTimer();
     this.renderTimer = window.setTimeout(() => {
@@ -163,7 +157,6 @@ export class DiagramController {
     }, this.opts.getSettings().renderDelayMs);
   }
 
-  /** Immediate re-render (theme change, settings change). */
   rerender(): void {
     void this.renderNow();
   }
@@ -214,13 +207,10 @@ export class DiagramController {
     });
   }
 
-  // ------------------------------------------------------------ UI state & editor bridge
-
   setDiagMode(diagMode: DiagMode): void {
     this.emit({ ui: { ...this.state.ui, diagMode } });
   }
 
-  /** In compact layouts the editor is an overlay; this shows/hides it. */
   toggleEditor(): void {
     this.setEditorOpen(!this.state.ui.editorOpen);
   }
@@ -239,8 +229,6 @@ export class DiagramController {
   reveal(line: number, column: number): void {
     this.bridge?.reveal(line, column);
   }
-
-  // ------------------------------------------------------------ export
 
   async exportImage(format: "svg" | "png"): Promise<ExportResult> {
     try {
