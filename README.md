@@ -15,3 +15,8 @@ Edit and preview **DBML** and **PlantUML** diagrams inside Obsidian.
   server protocol; set your own server in Settings for privacy.
 - Right-click (long-press on mobile) a folder -> "New DBML diagram" / "New PlantUML diagram".
 - Registered extensions: .dbml, .xdbml, .puml, .plantuml.
+
+# Images
+
+![DBML Example](./images/screenshot 1.png)
+![PUML Example](./images/screenshot 2.png)
