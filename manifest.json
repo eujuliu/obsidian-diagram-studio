@@ -1,9 +1,9 @@
 {
-  "id": "diagram-studio",
-  "name": "Diagram Studio",
-  "version": "1.0.0",
-  "minAppVersion": "1.4.0",
-  "description": "Edit and preview DBML and PlantUML diagrams side by side, with diagnostics, auto-save, zoom and pan.",
-  "author": "Julio Martins",
-  "isDesktopOnly": false
+	"id": "diagram-studio",
+	"name": "Diagram Studio",
+	"version": "1.0.0",
+	"minAppVersion": "1.4.0",
+	"description": "Edit and preview DBML and PlantUML diagrams side by side, with diagnostics, auto-save, zoom and pan.",
+	"author": "Julio Martins",
+	"isDesktopOnly": false
 }

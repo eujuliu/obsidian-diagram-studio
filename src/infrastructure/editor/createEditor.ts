@@ -1,13 +1,16 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type Range } from "@codemirror/state";
 import {
-  EditorView,
+  Decoration,
   drawSelection,
   dropCursor,
+  EditorView,
   highlightActiveLine,
   highlightSpecialChars,
   keymap,
   lineNumbers,
   ViewPlugin,
+  type DecorationSet,
+  type ViewUpdate,
 } from "@codemirror/view";
 import {
   defaultKeymap,
@@ -17,9 +20,8 @@ import {
 } from "@codemirror/commands";
 import {
   bracketMatching,
-  HighlightStyle,
   indentOnInput,
-  syntaxHighlighting,
+  syntaxTree,
 } from "@codemirror/language";
 import {
   autocompletion,
@@ -32,7 +34,7 @@ import {
   linter,
   type Diagnostic as CmDiagnostic,
 } from "@codemirror/lint";
-import { tags } from "@lezer/highlight";
+import type { Tree } from "@lezer/common";
 import type { DiagramDiagnostic, DiagramKind } from "../../domain/model";
 import { completionFor, languageFor } from "./languages";
 
@@ -72,202 +74,223 @@ interface Palette {
   accent: string;
 }
 
-// Concrete colors (no CSS variables) so highlighting always applies.
-const PALETTES: Record<DiagramKind, { dark: Palette; light: Palette }> = {
-  dbml: {
-    dark: {
-      bg: "#1e1e1e",
-      bgAlt: "#252526",
-      fg: "#d4d4d4",
-      keyword: "#569cd6",
-      type: "#569cd6",
-      string: "#ce9178",
-      number: "#b5cea8",
-      constant: "#569cd6",
-      comment: "#6a9955",
-      operator: "#d4d4d4",
-      tag: "#569cd6",
-      meta: "#c586c0",
-      gutter: "#858585",
-      gutterActive: "#c6c6c6",
-      activeLine: "#2a2d2e",
-      selection: "#264f78",
-      selectionMatch: "#3a3d41",
-      bracketMatch: "rgba(0,100,0,0.1)",
-      bracketBorder: "#888888",
-      caret: "#aeafad",
-      border: "#454545",
-      error: "#f14c4c",
-      warning: "#cca700",
-      accent: "#569cd6",
-    },
-    light: {
-      bg: "#fffffe",
-      bgAlt: "#f3f3f3",
-      fg: "#000000",
-      keyword: "#0000ff",
-      type: "#267f99",
-      string: "#a31515",
-      number: "#098658",
-      constant: "#0000ff",
-      comment: "#008000",
-      operator: "#000000",
-      tag: "#0000ff",
-      meta: "#af00db",
-      gutter: "#237893",
-      gutterActive: "#0b216f",
-      activeLine: "#f5f5f5",
-      selection: "#add6ff",
-      selectionMatch: "#e7f3ff",
-      bracketMatch: "#e7f3ff",
-      bracketBorder: "#c8e1ff",
-      caret: "#000000",
-      border: "#e7e7e7",
-      error: "#e51400",
-      warning: "#bf8803",
-      accent: "#0000ff",
-    },
+const PALETTE: Record<"dark" | "light", Palette> = {
+  dark: {
+    bg: "#1e1e1e",
+    bgAlt: "#252526",
+    fg: "#d4d4d4",
+    keyword: "#c586c0",
+    type: "#4ec9b0",
+    string: "#ce9178",
+    number: "#b5cea8",
+    constant: "#569cd6",
+    comment: "#6a9955",
+    operator: "#d4d4d4",
+    tag: "#569cd6",
+    meta: "#c586c0",
+    gutter: "#858585",
+    gutterActive: "#c6c6c6",
+    activeLine: "#2a2d2e",
+    selection: "#264f78",
+    selectionMatch: "#3a3d41",
+    bracketMatch: "rgba(78,201,176,0.12)",
+    bracketBorder: "#4ec9b0",
+    caret: "#d4d4d4",
+    border: "#454545",
+    error: "#f14c4c",
+    warning: "#cca700",
+    accent: "#569cd6",
   },
-  plantuml: {
-    dark: {
-      bg: "#282c34",
-      bgAlt: "#21252b",
-      fg: "#abb2bf",
-      keyword: "#c678dd",
-      type: "#e5c07b",
-      string: "#e5c07b",
-      number: "#d19a66",
-      constant: "#d19a66",
-      comment: "#5c6370",
-      operator: "#abb2bf",
-      tag: "#c678dd",
-      meta: "#c678dd",
-      gutter: "#636d83",
-      gutterActive: "#abb2bf",
-      activeLine: "#2c313c",
-      selection: "#3e4451",
-      selectionMatch: "#3e4451",
-      bracketMatch: "#3e4451",
-      bracketBorder: "#528bff",
-      caret: "#528bff",
-      border: "#181a1f",
-      error: "#e06c75",
-      warning: "#e5c07b",
-      accent: "#61afef",
-    },
-    light: {
-      bg: "#fafafa",
-      bgAlt: "#f0f0f1",
-      fg: "#383a42",
-      keyword: "#a626a4",
-      type: "#986801",
-      string: "#986801",
-      number: "#986801",
-      constant: "#986801",
-      comment: "#a0a1a7",
-      operator: "#383a42",
-      tag: "#a626a4",
-      meta: "#a626a4",
-      gutter: "#9d9d9f",
-      gutterActive: "#383a42",
-      activeLine: "#f2f2f2",
-      selection: "#e5e5e6",
-      selectionMatch: "#e5e5e6",
-      bracketMatch: "#e5e5e6",
-      bracketBorder: "#4078f2",
-      caret: "#4078f2",
-      border: "#e0e0e0",
-      error: "#e45649",
-      warning: "#c18401",
-      accent: "#4078f2",
-    },
+  light: {
+    bg: "#fffffe",
+    bgAlt: "#f3f3f3",
+    fg: "#1f1f1f",
+    keyword: "#af00db",
+    type: "#267f99",
+    string: "#a31515",
+    number: "#098658",
+    constant: "#0000ff",
+    comment: "#008000",
+    operator: "#1f1f1f",
+    tag: "#0000ff",
+    meta: "#af00db",
+    gutter: "#237893",
+    gutterActive: "#0b216f",
+    activeLine: "#f5f5f5",
+    selection: "#add6ff",
+    selectionMatch: "#e7f3ff",
+    bracketMatch: "#e7f3ff",
+    bracketBorder: "#267f99",
+    caret: "#1f1f1f",
+    border: "#e7e7e7",
+    error: "#e51400",
+    warning: "#bf8803",
+    accent: "#0000ff",
   },
 };
 
 const isDark = (): boolean => document.body.classList.contains("theme-dark");
 
-function buildHighlight(p: Palette): HighlightStyle {
-  return HighlightStyle.define([
-    { tag: tags.keyword, color: p.keyword },
-    { tag: [tags.typeName, tags.className], color: p.type },
-    { tag: tags.string, color: p.string },
-    { tag: tags.comment, color: p.comment, fontStyle: "italic" },
-    { tag: tags.number, color: p.number },
-    { tag: tags.atom, color: p.constant },
-    { tag: tags.operator, color: p.operator },
-    { tag: tags.meta, color: p.meta },
-    { tag: tags.tagName, color: p.tag },
-    { tag: tags.strong, fontWeight: "bold" },
-    { tag: [tags.propertyName, tags.variableName], color: p.constant },
-  ]);
+interface TokenStyle {
+  color?: string;
+  fontStyle?: "italic";
+  fontWeight?: "600";
 }
 
-function buildSurface(p: Palette) {
-  return EditorView.theme({
-    "&": {
-      height: "100%",
-      backgroundColor: p.bg,
-      color: p.fg,
-      fontSize: "var(--font-ui-medium)",
+function tokenStyles(p: Palette): Record<string, TokenStyle> {
+  return {
+    keyword: { color: p.keyword },
+    typeName: { color: p.type },
+    className: { color: p.type },
+    string: { color: p.string },
+    comment: { color: p.comment, fontStyle: "italic" },
+    number: { color: p.number },
+    atom: { color: p.constant },
+    constant: { color: p.constant },
+    operator: { color: p.operator },
+    meta: { color: p.meta },
+    tagName: { color: p.tag },
+    strong: { fontWeight: "600" },
+    propertyName: { color: p.constant },
+    variableName: { color: p.constant },
+  };
+}
+
+function tokenHighlighter(p: Palette) {
+  const styles = tokenStyles(p);
+  const marks = new Map<string, Decoration>();
+
+  const markFor = (name: string, style: TokenStyle): Decoration => {
+    let mark = marks.get(name);
+    if (!mark) {
+      const css = [
+        style.color ? `color: ${style.color}` : "",
+        style.fontStyle ? `font-style: ${style.fontStyle}` : "",
+        style.fontWeight ? `font-weight: ${style.fontWeight}` : "",
+      ]
+        .filter(Boolean)
+        .join("; ");
+      mark = Decoration.mark({ attributes: { style: css } });
+      marks.set(name, mark);
+    }
+    return mark;
+  };
+
+  const build = (view: EditorView, tree: Tree): DecorationSet => {
+    const ranges: Range<Decoration>[] = [];
+    for (const visible of view.visibleRanges) {
+      tree.iterate({
+        from: visible.from,
+        to: visible.to,
+        enter: (node) => {
+          const style = styles[node.name];
+          if (!style) return;
+          const from = Math.max(node.from, visible.from);
+          const to = Math.min(node.to, visible.to);
+          if (to > from) ranges.push(markFor(node.name, style).range(from, to));
+        },
+      });
+    }
+    return Decoration.set(ranges, true);
+  };
+
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      tree: Tree;
+      constructor(view: EditorView) {
+        this.tree = syntaxTree(view.state);
+        this.decorations = build(view, this.tree);
+      }
+      update(update: ViewUpdate) {
+        const tree = syntaxTree(update.state);
+        if (tree !== this.tree || update.viewportChanged || update.docChanged) {
+          this.tree = tree;
+          this.decorations = build(update.view, tree);
+        }
+      }
     },
-    ".cm-scroller": { fontFamily: "var(--font-monospace)", lineHeight: "1.6" },
-    ".cm-content": { caretColor: p.caret, padding: "8px 0" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: p.caret },
-    ".cm-gutters": { backgroundColor: p.bg, color: p.gutter, border: "none" },
-    ".cm-activeLine": { backgroundColor: p.activeLine },
-    ".cm-activeLineGutter": {
-      backgroundColor: "transparent",
-      color: p.gutterActive,
+    { decorations: (value) => value.decorations },
+  );
+}
+
+function buildSurface(p: Palette, dark: boolean) {
+  return EditorView.theme(
+    {
+      "&": {
+        height: "100%",
+        backgroundColor: p.bg,
+        color: p.fg,
+        fontSize: "var(--font-ui-medium)",
+      },
+      ".cm-scroller": {
+        fontFamily: "var(--font-monospace)",
+        lineHeight: "1.6",
+      },
+      ".cm-content": { caretColor: p.caret, padding: "8px 0" },
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: p.caret },
+      ".cm-gutters": { backgroundColor: p.bg, color: p.gutter, border: "none" },
+      ".cm-activeLine": { backgroundColor: p.activeLine },
+      ".cm-activeLineGutter": {
+        backgroundColor: "transparent",
+        color: p.gutterActive,
+      },
+      "&.cm-focused": { outline: "none" },
+      "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+        {
+          backgroundColor: `${p.selection} !important`,
+          color: `${p.fg} !important`,
+        },
+      ".cm-selectionMatch": { backgroundColor: p.selectionMatch },
+      ".cm-matchingBracket": {
+        backgroundColor: p.bracketMatch,
+        outline: `1px solid ${p.bracketBorder}`,
+      },
+      ".cm-nonmatchingBracket": { color: p.error },
+      ".cm-searchMatch": { backgroundColor: p.selectionMatch },
+      ".cm-searchMatch.cm-searchMatch-selected": {
+        backgroundColor: p.selection,
+      },
+      ".cm-panels": { backgroundColor: p.bgAlt, color: p.fg },
+      ".cm-tooltip": {
+        backgroundColor: p.bgAlt,
+        color: p.fg,
+        border: `1px solid ${p.border}`,
+      },
+      ".cm-tooltip.cm-tooltip-autocomplete": {
+        backgroundColor: p.bgAlt,
+        border: `1px solid ${p.border}`,
+      },
+      ".cm-tooltip-autocomplete ul": { fontFamily: "var(--font-monospace)" },
+      ".cm-tooltip-autocomplete ul li": { padding: "2px 8px" },
+      ".cm-tooltip-autocomplete ul li[aria-selected]": {
+        backgroundColor: p.selection,
+        color: p.fg,
+      },
+      ".cm-completionIcon": { opacity: 0.7 },
+      ".cm-completionMatchedText": { textDecoration: "none", color: p.accent },
+      ".cm-completionDetail": {
+        color: p.gutter,
+        fontStyle: "italic",
+        marginLeft: "8px",
+      },
+      ".cm-lintRange-error": {
+        backgroundImage: "none",
+        textDecoration: `underline wavy ${p.error}`,
+        textDecorationThickness: "1px",
+        textUnderlineOffset: "3px",
+        textDecorationSkipInk: "none",
+      },
+      ".cm-lintRange-warning": {
+        backgroundImage: "none",
+        textDecoration: `underline wavy ${p.warning}`,
+        textDecorationThickness: "1px",
+        textUnderlineOffset: "3px",
+        textDecorationSkipInk: "none",
+      },
     },
-    "&.cm-focused": { outline: "none" },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-      { backgroundColor: p.selection },
-    ".cm-selectionMatch": { backgroundColor: p.selectionMatch },
-    ".cm-matchingBracket": {
-      backgroundColor: p.bracketMatch,
-      outline: `1px solid ${p.bracketBorder}`,
-    },
-    ".cm-nonmatchingBracket": { color: p.error },
-    ".cm-searchMatch": { backgroundColor: p.selectionMatch },
-    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: p.selection },
-    ".cm-panels": { backgroundColor: p.bgAlt, color: p.fg },
-    ".cm-tooltip": {
-      backgroundColor: p.bgAlt,
-      color: p.fg,
-      border: `1px solid ${p.border}`,
-    },
-    ".cm-tooltip.cm-tooltip-autocomplete": {
-      backgroundColor: p.bgAlt,
-      border: `1px solid ${p.border}`,
-    },
-    ".cm-tooltip-autocomplete ul": { fontFamily: "var(--font-monospace)" },
-    ".cm-tooltip-autocomplete ul li": { padding: "2px 8px" },
-    ".cm-tooltip-autocomplete ul li[aria-selected]": {
-      backgroundColor: p.selection,
-      color: p.fg,
-    },
-    ".cm-completionIcon": { opacity: 0.7 },
-    ".cm-completionMatchedText": { textDecoration: "none", color: p.accent },
-    ".cm-completionDetail": {
-      color: p.gutter,
-      fontStyle: "italic",
-      marginLeft: "8px",
-    },
-    ".cm-lintRange-error": {
-      backgroundImage: "none",
-      textDecoration: `underline wavy ${p.error}`,
-      textDecorationThickness: "1px",
-      textUnderlineOffset: "3px",
-      textDecorationSkipInk: "none",
-    },
-    ".cm-lintRange-warning": {
-      backgroundImage: "none",
-      textDecoration: `underline wavy ${p.warning}`,
-      textDecorationThickness: "1px",
-      textUnderlineOffset: "3px",
-      textDecorationSkipInk: "none",
-    },
-  });
+    { dark },
+  );
 }
 
 export function createDiagramEditor(
@@ -284,12 +307,12 @@ export function createDiagramEditor(
   const look = new Compartment();
   const kindRef = { kind: options.kind };
 
-  const lookExt = (kind: DiagramKind) => {
-    const p = PALETTES[kind][isDark() ? "dark" : "light"];
-    return [buildSurface(p), syntaxHighlighting(buildHighlight(p))];
+  const lookExt = (_kind: DiagramKind) => {
+    const dark = isDark();
+    const p = PALETTE[dark ? "dark" : "light"];
+    return [buildSurface(p, dark), tokenHighlighter(p)];
   };
 
-  // Re-theme live when Obsidian toggles dark/light.
   const themeSync = ViewPlugin.fromClass(
     class {
       observer: MutationObserver;
@@ -373,10 +396,7 @@ export function createDiagramEditor(
       look.of(lookExt(kind)),
       themeSync,
       lint,
-      EditorView.contentAttributes.of({
-        spellcheck: "false",
-        "aria-label": "Diagram source",
-      }),
+      EditorView.contentAttributes.of({ spellcheck: "false" }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) options.onChange(update.state.doc.toString());
       }),

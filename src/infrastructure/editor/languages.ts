@@ -91,8 +91,10 @@ const dbmlParser: StreamParser<LangState> = {
     if (stream.match(/^\d+(\.\d+)?/)) return "number";
     if (stream.match(/^[<>*-]/)) return "operator";
     const word = stream.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+
     if (word) {
-      const w = String(word[0] ?? "").toLowerCase();
+      const w = String(typeof word == "object" ? word[0] : "").toLowerCase();
+
       if (w === "true" || w === "false") return "atom";
       if (DBML_KEYWORDS.has(w)) return "keyword";
       if (DBML_TYPES.has(w)) return "typeName";
@@ -154,11 +156,17 @@ const plantumlParser: StreamParser<LangState> = {
     if (stream.match(/^#[0-9a-fA-F]{3,8}\b/)) return "atom";
     if (stream.match(/^\d+(\.\d+)?/)) return "number";
     const arrow = stream.match(/^[<>ox|]*[-=.]+[<>ox|]*/);
-    if (arrow && String(arrow[0] ?? "").length >= 2) return "operator";
+
+    if (arrow && String(typeof arrow == "object" ? arrow[0] : "").length >= 2)
+      return "operator";
+
     const word = stream.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+
     if (word) {
-      const w = String(word[0] ?? "").toLowerCase();
+      const w = String(typeof word == "object" ? word[0] : "").toLowerCase();
+
       if (PUML_KEYWORDS.has(w)) return "keyword";
+
       return null;
     }
     if (stream.peek() === "#") {
@@ -178,8 +186,6 @@ export const plantumlLanguage = StreamLanguage.define(plantumlParser);
 export function languageFor(kind: DiagramKind) {
   return kind === "dbml" ? dbmlLanguage : plantumlLanguage;
 }
-
-// ------------------------------------------------------------ autocomplete
 
 const DBML_COMPLETIONS: Completion[] = [
   snippetCompletion("Table ${name} {\n\t${}\n}", {
