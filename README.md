@@ -18,5 +18,5 @@ Edit and preview **DBML** and **PlantUML** diagrams inside Obsidian.
 
 # Images
 
-![DBML Example](./images/screenshot 1.png)
-![PUML Example](./images/screenshot 2.png)
+![DBML Example](https://github.com/eujuliu/obsidian-diagram-studio/blob/main/images/screenshot%201.png)
+![PUML Example](https://github.com/eujuliu/obsidian-diagram-studio/blob/main/images/screenshot%202.png)
