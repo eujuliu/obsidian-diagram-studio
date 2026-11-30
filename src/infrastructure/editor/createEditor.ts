@@ -44,6 +44,7 @@ export interface DiagramEditor {
   resetDocument(text: string, kind: DiagramKind): void;
   refreshDiagnostics(): void;
   reveal(line: number, column: number): void;
+  scrollCursorIntoView(align?: "center" | "nearest"): void;
   destroy(): void;
 }
 
@@ -442,6 +443,35 @@ export function createDiagramEditor(
         effects: EditorView.scrollIntoView(pos, { y: "center" }),
       });
       view.focus();
+    },
+    scrollCursorIntoView(align = "center") {
+      if (align === "center") {
+        const lineHeight =
+          Number.parseFloat(getComputedStyle(view.contentDOM).lineHeight) || 24;
+        // Keep enough scrollable space after the last source line to center it
+        // above Obsidian's floating mobile toolbar.
+        const bottomSpace = Math.ceil(
+          view.scrollDOM.clientHeight / 2 + lineHeight * 2,
+        );
+        view.contentDOM.style.paddingBottom = `${bottomSpace}px`;
+      }
+
+      view.requestMeasure({
+        read: () => null,
+        write: () => {
+          // Measure after the resized scroller has laid out, then scroll in the
+          // following frame so the cursor uses the final viewport dimensions.
+          requestAnimationFrame(() => {
+            if (!view.dom.isConnected) return;
+            view.dispatch({
+              effects: EditorView.scrollIntoView(
+                view.state.selection.main.head,
+                { y: align },
+              ),
+            });
+          });
+        },
+      });
     },
     destroy() {
       view.destroy();

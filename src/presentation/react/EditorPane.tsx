@@ -42,7 +42,37 @@ export function EditorPane({ controller, kind, text, epoch, diagnostics }: {
     });
     editorRef.current = editor;
     controller.attachEditor({ reveal: (line, column) => editor.reveal(line, column) });
+
+    let settleTimer = 0;
+    let frame = 0;
+    const ensureFocusedLineVisible = () => {
+      if (!host.contains(document.activeElement)) return;
+      window.clearTimeout(settleTimer);
+      window.cancelAnimationFrame(frame);
+      // Wait for the keyboard's resize animation to settle. Scrolling during
+      // that animation uses the old editor height and fails near the last line.
+      settleTimer = window.setTimeout(() => {
+        frame = window.requestAnimationFrame(() => {
+          frame = window.requestAnimationFrame(() => {
+            if (editorRef.current !== editor) return;
+            editor.scrollCursorIntoView('center');
+          });
+        });
+      }, 140);
+    };
+    const viewport = window.visualViewport;
+    host.addEventListener('focusin', ensureFocusedLineVisible);
+    viewport?.addEventListener('resize', ensureFocusedLineVisible);
+    viewport?.addEventListener('scroll', ensureFocusedLineVisible);
+    window.addEventListener('resize', ensureFocusedLineVisible);
+
     return () => {
+      host.removeEventListener('focusin', ensureFocusedLineVisible);
+      viewport?.removeEventListener('resize', ensureFocusedLineVisible);
+      viewport?.removeEventListener('scroll', ensureFocusedLineVisible);
+      window.removeEventListener('resize', ensureFocusedLineVisible);
+      window.clearTimeout(settleTimer);
+      window.cancelAnimationFrame(frame);
       controller.detachEditor();
       editor.destroy();
       editorRef.current = null;
