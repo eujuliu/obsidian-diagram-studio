@@ -18,3 +18,4 @@ Obsidian plugin to edit and live-preview DBML and PlantUML diagrams (CodeMirror 
 - [UI, layout & styling](docs/ui-ux.md)
 - [TypeScript & code conventions](docs/conventions.md)
 - [Git & release workflow](docs/git-workflow.md)
+- [Model safety and documentation permissions](docs/model-safety.md)

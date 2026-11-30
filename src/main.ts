@@ -72,7 +72,6 @@ export default class DiagramStudioPlugin extends Plugin {
       },
     });
 
-    // Right-click (long-press on mobile) on a folder -> create a new diagram file.
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFolder)) return;
@@ -91,7 +90,6 @@ export default class DiagramStudioPlugin extends Plugin {
       }),
     );
 
-    // Re-render diagrams when the Obsidian theme (dark/light) or CSS changes.
     this.registerEvent(
       this.app.workspace.on("css-change", () => this.refreshDiagramViews()),
     );

@@ -15,7 +15,7 @@
   --dgs-success: var(--text-success);
   --dgs-radius: var(--radius-s);
 
-  height: 100%;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--dgs-bg);
@@ -24,16 +24,11 @@
   container-name: dgs;
 }
 
-/* The code surface palette lives in createEditor.ts (concrete colors, so
-   Obsidian's theme variables can never flatten the syntax highlighting). */
-
 .workspace-leaf-content[data-type="diagram-studio"] .view-content {
   padding: 0;
   height: 100%;
   overflow: hidden;
 }
-
-/* ---------- Toolbar ---------- */
 
 .dgs-toolbar {
   display: flex;
@@ -113,8 +108,6 @@
   flex: 1;
 }
 
-/* ---------- Split layout (wide) ---------- */
-
 .dgs-body {
   flex: 1;
   display: flex;
@@ -143,10 +136,8 @@
 }
 
 .dgs-editor-host .cm-editor {
-  height: 100%;
+  height: 100dvh;
 }
-
-/* ---------- Compact: viewer is main, editor is a toggled overlay ---------- */
 
 @container dgs (max-width: 700px) {
   .dgs-editor-toggle {
@@ -196,7 +187,6 @@
   }
 }
 
-/* ---------- Diagnostics ---------- */
 
 .dgs-diag {
   display: flex;
@@ -292,7 +282,6 @@
   font-size: var(--font-ui-smaller);
 }
 
-/* ---------- Viewer ---------- */
 
 .dgs-viewer {
   position: relative;
