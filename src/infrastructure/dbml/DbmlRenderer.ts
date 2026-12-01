@@ -50,6 +50,20 @@ function syntaxDiagnostic(e: unknown): DiagramDiagnostic {
   };
 }
 
+function svgFontFamily(value: string, fallback: string): string {
+  for (const candidate of value.split(",")) {
+    const family = candidate
+      .trim()
+      .replace(/^(['"])(.*)\1$/u, "$2")
+      .trim();
+    // @xdbml/render writes the font family directly into a quoted XML
+    // attribute. Keep a single safe family so quotes from CSS font stacks
+    // cannot make the exported SVG malformed.
+    if (family && /^[\p{L}\p{N} _.-]+$/u.test(family)) return family;
+  }
+  return svgFontFamily(fallback, "sans-serif");
+}
+
 /**
  * autoArrange can leave the model's original pre-arrange height on the canvas.
  * Recompute the canvas bounds from the arranged boxes and their path geometry.
@@ -135,8 +149,8 @@ export class DbmlRenderer implements DiagramRenderer {
         renderToSVG(model, {
           theme: {
             ...base,
-            fontSans: ctx.theme.fontSans || base.fontSans,
-            fontMono: ctx.theme.fontMono || base.fontMono,
+            fontSans: svgFontFamily(ctx.theme.fontSans, base.fontSans),
+            fontMono: svgFontFamily(ctx.theme.fontMono, base.fontMono),
             ref: {
               ...base.ref,
               inactiveRingCore:

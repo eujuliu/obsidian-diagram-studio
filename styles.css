@@ -296,14 +296,15 @@
   background: var(--dgs-bg);
 }
 
-.dgs-markdown-diagram {
+.dgs-markdown-diagram,
+.internal-embed.dgs-diagram-embed {
   display: block;
+  width: 100%;
   max-width: 100%;
   margin: 0.75em 0;
 }
 
-.dgs-embed-viewer-host,
-.dgs-live-diagram-viewer-host {
+.dgs-embed-viewer-host {
   --dgs-bg: var(--background-primary);
   --dgs-bg-alt: var(--background-secondary);
   --dgs-border: var(--background-modifier-border);
@@ -313,12 +314,6 @@
   min-height: 220px;
   max-height: 70vh;
   overflow: hidden;
-}
-
-.dgs-live-diagram-viewer-host {
-  display: inline-block;
-  max-width: 100%;
-  vertical-align: middle;
 }
 
 .dgs-markdown-diagram-status {

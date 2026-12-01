@@ -19,9 +19,8 @@ export function mountDiagramViewer(
   initial: EmbedViewerState,
   hostClass = "dgs-embed-viewer-host",
 ): MountedEmbedViewer {
-  const host = document.createElement("div");
-  host.className = hostClass;
-  container.replaceChildren(host);
+  container.empty();
+  const host = container.createDiv({ cls: hostClass });
   const root: Root = createRoot(host);
 
   const update = (state: EmbedViewerState) => {

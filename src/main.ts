@@ -1,11 +1,9 @@
 import {
-  MarkdownRenderChild,
   Notice,
   normalizePath,
   Plugin,
   TFile,
   TFolder,
-  type App,
 } from "obsidian";
 import { DiagramView, VIEW_TYPE_DIAGRAM } from "./presentation/DiagramView";
 import { DiagramSettingTab } from "./presentation/SettingsTab";
@@ -21,13 +19,11 @@ import { probeTheme } from "./infrastructure/obsidian/theme";
 import { DbmlRenderer } from "./infrastructure/dbml/DbmlRenderer";
 import type { DiagramRenderer } from "./domain/ports";
 import {
-  createLiveDiagramEmbedExtension,
+  DiagramEmbedChild,
+  DIAGRAM_EXTENSIONS,
+  registerDiagramEmbeds,
   type EmbeddedDiagramResult,
-} from "./infrastructure/editor/liveDiagramEmbeds";
-import {
-  mountDiagramViewer,
-  type MountedEmbedViewer,
-} from "./presentation/react/mountDiagramViewer";
+} from "./infrastructure/obsidian/diagramEmbeds";
 
 export default class DiagramStudioPlugin extends Plugin {
   settings: DiagramSettings = DEFAULT_SETTINGS;
@@ -39,44 +35,48 @@ export default class DiagramStudioPlugin extends Plugin {
   async onload(): Promise<void> {
     await this.loadSettings();
 
-    this.registerMarkdownPostProcessor((element, context) => {
-      const embeds = Array.from(
-        element.querySelectorAll<HTMLElement>(".internal-embed[src]"),
-      );
-      for (const embed of embeds) {
-        const linkPath = embed.getAttribute("src");
-        if (!linkPath || !this.isDiagramPath(linkPath)) continue;
-        if (embed.dataset.dgsViewerMounted) continue;
-        embed.dataset.dgsViewerMounted = "true";
-        const viewerContainer = document.createElement("div");
-        viewerContainer.className = "dgs-markdown-diagram";
-        embed.replaceWith(viewerContainer);
-        context.addChild(
-          new ReadingDiagramEmbed(
-            this.app,
-            viewerContainer,
-            linkPath,
-            context.sourcePath,
-            (path, sourcePath) => this.renderEmbeddedDiagram(path, sourcePath),
-          ),
-        );
-      }
-    });
-    this.registerEditorExtension(
-      createLiveDiagramEmbedExtension(
-        this.app,
-        (path, sourcePath) => this.renderEmbeddedDiagram(path, sourcePath),
-      ),
+    // Reading mode and Live Preview both resolve `![[diagram.dbml]]` through
+    // Obsidian's embed registry, so one registration covers both modes.
+    const disposeEmbeds = registerDiagramEmbeds(this.app, (path, sourcePath) =>
+      this.renderEmbeddedDiagram(path, sourcePath),
     );
+
+    if (disposeEmbeds) {
+      this.register(disposeEmbeds);
+    } else {
+      // Fallback for Obsidian builds without `app.embedRegistry`: Reading mode
+      // still gets the viewer, Live Preview keeps Obsidian's generic embed.
+      this.registerMarkdownPostProcessor((element, context) => {
+        const embeds = Array.from(
+          element.querySelectorAll<HTMLElement>(".internal-embed[src]"),
+        );
+        for (const embed of embeds) {
+          const linkPath = embed.getAttribute("src");
+          if (!linkPath || !this.isDiagramPath(linkPath)) continue;
+          if (embed.dataset.dgsViewerMounted) continue;
+          embed.dataset.dgsViewerMounted = "true";
+          const viewerContainer = document.createElement("div");
+          viewerContainer.className = "dgs-markdown-diagram";
+          embed.replaceWith(viewerContainer);
+          context.addChild(
+            new DiagramEmbedChild(
+              this.app,
+              viewerContainer,
+              linkPath,
+              context.sourcePath,
+              (path, sourcePath) =>
+                this.renderEmbeddedDiagram(path, sourcePath),
+            ),
+          );
+        }
+      });
+    }
 
     this.registerView(
       VIEW_TYPE_DIAGRAM,
       (leaf) => new DiagramView(leaf, this, this.renderers),
     );
-    this.registerExtensions(
-      ["dbml", "xdbml", "puml", "plantuml"],
-      VIEW_TYPE_DIAGRAM,
-    );
+    this.registerExtensions(DIAGRAM_EXTENSIONS, VIEW_TYPE_DIAGRAM);
     this.addSettingTab(new DiagramSettingTab(this.app, this));
 
     this.addCommand({
@@ -174,7 +174,7 @@ export default class DiagramStudioPlugin extends Plugin {
   private isDiagramPath(path: string): boolean {
     const clean = path.split("|", 1)[0]?.split("#", 1)[0] ?? "";
     const extension = clean.split("/").pop()?.split(".").pop()?.toLowerCase();
-    return ["dbml", "xdbml", "puml", "plantuml"].includes(extension ?? "");
+    return DIAGRAM_EXTENSIONS.includes(extension ?? "");
   }
 
   async renderEmbeddedDiagram(
@@ -182,23 +182,36 @@ export default class DiagramStudioPlugin extends Plugin {
     sourcePath: string,
   ): Promise<EmbeddedDiagramResult> {
     const linkPath = rawPath.split("|", 1)[0]?.split("#", 1)[0]?.trim() ?? "";
-    let file = this.app.metadataCache.getFirstLinkpathDest(linkPath, sourcePath);
+
+    let file = this.app.metadataCache.getFirstLinkpathDest(
+      linkPath,
+      sourcePath,
+    );
+
     if (!file) {
       try {
         const decoded = decodeURIComponent(linkPath);
         if (decoded !== linkPath) {
-          file = this.app.metadataCache.getFirstLinkpathDest(decoded, sourcePath);
+          file = this.app.metadataCache.getFirstLinkpathDest(
+            decoded,
+            sourcePath,
+          );
         }
       } catch {
         // Keep the unresolved result; the DOM widget will show a readable message.
       }
     }
+
     if (!(file instanceof TFile)) {
-      return { file: null, image: null, error: `Diagram not found: ${linkPath}` };
+      return {
+        file: null,
+        image: null,
+        error: `Diagram not found: ${linkPath}`,
+      };
     }
 
     const extension = file.extension.toLowerCase();
-    if (!["dbml", "xdbml", "puml", "plantuml"].includes(extension)) {
+    if (!DIAGRAM_EXTENSIONS.includes(extension)) {
       return { file, image: null, error: "Unsupported diagram type." };
     }
 
@@ -230,7 +243,8 @@ export default class DiagramStudioPlugin extends Plugin {
       return {
         file,
         image: null,
-        error: error instanceof Error ? error.message : "Could not render diagram.",
+        error:
+          error instanceof Error ? error.message : "Could not render diagram.",
       };
     }
   }
@@ -268,79 +282,3 @@ export default class DiagramStudioPlugin extends Plugin {
   }
 }
 
-type EmbedRenderer = (
-  path: string,
-  sourcePath: string,
-) => Promise<EmbeddedDiagramResult>;
-
-class ReadingDiagramEmbed extends MarkdownRenderChild {
-  private viewer: MountedEmbedViewer | null = null;
-  private sourceFile: TFile | null = null;
-  private renderSequence = 0;
-
-  constructor(
-    app: App,
-    container: HTMLElement,
-    private linkPath: string,
-    private sourcePath: string,
-    private renderEmbed: EmbedRenderer,
-  ) {
-    super(container);
-    this.registerEvent(
-      app.vault.on("modify", (file) => {
-        if (file instanceof TFile && file.path === this.sourceFile?.path) {
-          void this.refresh();
-        }
-      }),
-    );
-  }
-
-  onload(): void {
-    this.containerEl.classList.add("dgs-markdown-diagram");
-    this.viewer = mountDiagramViewer(this.containerEl, {
-      image: null,
-      rendering: true,
-      renderError: null,
-      fitKey: this.linkPath,
-    });
-    void this.refresh();
-  }
-
-  onunload(): void {
-    this.renderSequence++;
-    this.viewer?.destroy();
-    this.viewer = null;
-  }
-
-  private async refresh(): Promise<void> {
-    const sequence = ++this.renderSequence;
-    this.viewer?.update({
-      image: null,
-      rendering: true,
-      renderError: null,
-      fitKey: this.linkPath,
-    });
-    try {
-      const result = await this.renderEmbed(this.linkPath, this.sourcePath);
-      if (sequence !== this.renderSequence || !this.viewer) return;
-      this.sourceFile = result.file;
-      this.viewer.update({
-        image: result.image,
-        rendering: false,
-        renderError: result.error,
-        fitKey: result.file
-          ? `${result.file.path}:${result.file.stat.mtime}:${result.file.stat.size}`
-          : this.linkPath,
-      });
-    } catch (error) {
-      if (sequence !== this.renderSequence || !this.viewer) return;
-      this.viewer.update({
-        image: null,
-        rendering: false,
-        renderError:
-          error instanceof Error ? error.message : "Could not render diagram.",
-        fitKey: this.linkPath,
-      });
-    }
-  }
-}

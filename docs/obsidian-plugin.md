@@ -3,7 +3,11 @@
 - `manifest.json`: `id: diagram-studio`, `isDesktopOnly: false`; bump `version`/`minAppVersion` via the version script (see git-workflow).
 - Register the view and extensions in `onload`:
   - `registerView(VIEW_TYPE_DIAGRAM, leaf => new DiagramView(leaf, plugin))`
-  - `registerExtensions(['dbml','xdbml','puml','plantuml'], VIEW_TYPE_DIAGRAM)`
+  - `registerExtensions(DIAGRAM_EXTENSIONS, VIEW_TYPE_DIAGRAM)`
+- Embeds (`![[diagram.dbml]]` / `![[diagram.puml]]`):
+  - Register `DIAGRAM_EXTENSIONS` in `app.embedRegistry` (`registerDiagramEmbeds`) so the zoomable `ViewerPane` renders in **both** Reading mode and Live Preview. Live Preview resolves embeds through that registry, so a CM6 decoration cannot replace them (Obsidian's own block widget wins).
+  - The embed child adds `interactive-child` so Live Preview does not move the cursor onto the embed line (which would swap the viewer back to raw text).
+  - The markdown post processor is only a fallback when `app.embedRegistry` is unavailable.
 - `DiagramView extends TextFileView`:
   - Implement `getViewData()`, `setViewData(data, clear)`, `clear()`.
   - Auto-save = editor-driven: on change schedule a debounced `this.save()`; `TextFileView` also saves on close.
