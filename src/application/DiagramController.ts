@@ -192,13 +192,17 @@ export class DiagramController {
       return;
     }
     this.emit({ rendering: true });
+
     let outcome;
+
     try {
       outcome = await this.opts.renderers[kind].render(text, this.context());
     } catch (e) {
       outcome = { image: null, diagnostics: [], error: errorMessage(e) };
     }
+
     if (seq !== this.renderSeq) return; // a newer render superseded this one
+
     this.emit({
       rendering: false,
       image: outcome.image ?? this.state.image, // keep last good diagram on errors
@@ -235,6 +239,7 @@ export class DiagramController {
       const name =
         (this.state.filePath ?? "diagram").split("/").pop() ?? "diagram";
       const baseName = name.replace(/\.[^.]+$/, "");
+
       if (format === "png" && this.state.image?.format === "png") {
         const path = await this.opts.exportSink.saveBinary(
           baseName,
@@ -243,10 +248,13 @@ export class DiagramController {
         );
         return { ok: true, path };
       }
+
       const svgImage = await this.getSvgForExport();
+
       if (format === "svg") {
         const bytes = new TextEncoder().encode(svgImage.svg)
           .buffer as ArrayBuffer;
+
         const path = await this.opts.exportSink.saveBinary(
           baseName,
           "svg",
@@ -254,16 +262,19 @@ export class DiagramController {
         );
         return { ok: true, path };
       }
+
       const bytes = await this.opts.rasterizer(
         svgImage.svg,
         svgImage.width,
         svgImage.height,
       );
+
       const path = await this.opts.exportSink.saveBinary(
         baseName,
         "png",
         bytes,
       );
+
       return { ok: true, path };
     } catch (e) {
       return { ok: false, error: errorMessage(e) };

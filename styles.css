@@ -296,6 +296,40 @@
   background: var(--dgs-bg);
 }
 
+.dgs-markdown-diagram {
+  display: block;
+  max-width: 100%;
+  margin: 0.75em 0;
+}
+
+.dgs-embed-viewer-host,
+.dgs-live-diagram-viewer-host {
+  --dgs-bg: var(--background-primary);
+  --dgs-bg-alt: var(--background-secondary);
+  --dgs-border: var(--background-modifier-border);
+  --dgs-radius: var(--radius-s);
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  max-height: 70vh;
+  overflow: hidden;
+}
+
+.dgs-live-diagram-viewer-host {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.dgs-markdown-diagram-status {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.dgs-markdown-diagram-status.is-error {
+  color: var(--text-error);
+}
+
 .dgs-viewer.is-panning {
   cursor: grabbing;
 }

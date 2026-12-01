@@ -3,8 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { DiagramController } from '../application/DiagramController';
 import { kindFromExtension } from '../domain/model';
-import { DbmlRenderer } from '../infrastructure/dbml/DbmlRenderer';
-import { PlantumlRenderer } from '../infrastructure/plantuml/PlantumlRenderer';
+import type { DiagramKind } from '../domain/model';
+import type { DiagramRenderer } from '../domain/ports';
 import { VaultExportSink } from '../infrastructure/obsidian/VaultExportSink';
 import { probeTheme } from '../infrastructure/obsidian/theme';
 import { rasterizeSvgToPng } from '../infrastructure/export/rasterize';
@@ -30,10 +30,14 @@ export class DiagramView extends TextFileView {
   private externalModifySeq = 0;
   private loadSeq = 0;
 
-  constructor(leaf: WorkspaceLeaf, private plugin: DiagramStudioPlugin) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    private plugin: DiagramStudioPlugin,
+    renderers: Record<DiagramKind, DiagramRenderer>,
+  ) {
     super(leaf);
     this.controller = new DiagramController({
-      renderers: { dbml: new DbmlRenderer(), plantuml: new PlantumlRenderer() },
+      renderers,
       exportSink: new VaultExportSink(this.app.vault, () => this.file),
       rasterizer: rasterizeSvgToPng,
       getSettings: () => this.plugin.settings,
