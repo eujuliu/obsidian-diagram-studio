@@ -117,12 +117,16 @@ export class DiagramEmbedChild extends MarkdownRenderChild {
     // moving the cursor onto the embed line, which would replace the viewer
     // with the raw `![[...]]` text mid-gesture.
     this.containerEl.addClass("dgs-diagram-embed", "interactive-child");
-    this.viewer = mountDiagramViewer(this.containerEl, {
-      image: null,
-      rendering: true,
-      renderError: null,
-      fitKey: this.linkPath,
-    });
+    this.viewer = mountDiagramViewer(
+      this.containerEl,
+      {
+        image: null,
+        rendering: true,
+        renderError: null,
+        fitKey: this.linkPath,
+      },
+      { onOpenSource: () => this.openSource() },
+    );
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && file.path === this.sourceFile?.path) {
@@ -137,6 +141,11 @@ export class DiagramEmbedChild extends MarkdownRenderChild {
     this.renderSequence++;
     this.viewer?.destroy();
     this.viewer = null;
+  }
+
+  /** Opens the embedded diagram file in its own tab (the embed stays visible). */
+  private openSource(): void {
+    void this.app.workspace.openLinkText(this.linkPath, this.sourcePath, "tab");
   }
 
   private async refresh(): Promise<void> {

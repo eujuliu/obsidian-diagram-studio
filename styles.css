@@ -374,6 +374,13 @@
   color: var(--dgs-text);
 }
 
+.dgs-zoombar-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--dgs-border);
+}
+
 .dgs-empty {
   position: absolute;
   inset: 0;

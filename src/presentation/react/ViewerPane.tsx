@@ -3,11 +3,12 @@ import type { DiagramImage } from '../../domain/model';
 import { Icon } from './Icon';
 import { usePanZoom } from './usePanZoom';
 
-export function ViewerPane({ image, rendering, renderError, fitKey }: {
+export function ViewerPane({ image, rendering, renderError, fitKey, onOpenSource }: {
   image: DiagramImage | null;
   rendering: boolean;
   renderError: string | null;
   fitKey: string;
+  onOpenSource?: () => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -51,6 +52,15 @@ export function ViewerPane({ image, rendering, renderError, fitKey }: {
           onClick={() => api.fit()}>
           <Icon name="maximize" />
         </button>
+        {onOpenSource && (
+          <>
+            <span className="dgs-zoombar-sep" aria-hidden="true" />
+            <button className="clickable-icon" aria-label="Open source file"
+              title="Open source file" onClick={onOpenSource}>
+              <Icon name="external-link" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
